@@ -1,0 +1,10 @@
+# Qué renglones de un extracto son costo de tener la cuenta. Se evalúan en orden: gana la primera.
+# Los rubros son las columnas de un libro contable de bancos llevado a mano; estas reglas
+# reproducen sus totales de tres meses.
+# Un reverso llega con signo contrario y resta.
+rubros:
+  - {id: iva, nombre: "IVA de servicios bancarios", patron: "\\biva\\b"}
+  - {id: gmf, nombre: "4x1000", patron: "4 ?x ?1[.,]?000|impto gobierno 4|impto decreto|\\bgravamen\\b|\\bgmf\\b"}
+  - {id: retencion, nombre: "Retención en la fuente", patron: "\\brete ?f|retencion en la fuente"}
+  - {id: cuota_manejo, nombre: "Cuota de manejo", patron: "cuota (de )?manejo|cuota plan"}
+  - {id: comision, nombre: "Comisiones", patron: "\\bcomis(ion|iones)?\\b"}

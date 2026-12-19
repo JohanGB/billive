@@ -69,6 +69,24 @@ def clasificar(reglas: list[Regla], descripcion: str, emisor_nombre: str, emisor
     return SIN_CATEGORIA, ""
 
 
+# Orden de la cascada reglas + modelo (lo elige el entrenamiento con validación cruzada):
+#   reglas_primero: el modelo solo habla cuando ninguna regla coincide.
+#   emisor_al_final: las reglas que miran el emisor ("D1 = Mercado") quedan detrás del modelo,
+#                    que sí distingue el producto ("detergente").
+ORDENES = ("reglas_primero", "emisor_al_final")
+
+
+def decidir(reglas: list[Regla], predecir, descripcion: str, emisor_nombre: str, emisor_nit: str, ciiu: str,
+            orden: str = "reglas_primero") -> tuple[str, str]:
+    """Como ``clasificar`` pero con un modelo. ``predecir`` devuelve (categoría, confianza) o ``None``."""
+    datos = (descripcion, emisor_nombre, emisor_nit, ciiu)
+    primero = reglas if orden == "reglas_primero" else [r for r in reglas if r.descripcion]
+    cat, regla = clasificar(primero, *datos)
+    if cat == SIN_CATEGORIA and (p := predecir(descripcion, emisor_nombre, emisor_nit)):
+        return p[0], f"modelo#{p[1]:.2f}"
+    return (cat, regla) if cat != SIN_CATEGORIA else clasificar(reglas, *datos)
+
+
 def evaluar(reales: list[str], predichas: list[str]) -> dict[str, dict[str, float]]:
     """Precisión, recall, F1 y soporte por categoría."""
     if len(reales) != len(predichas):

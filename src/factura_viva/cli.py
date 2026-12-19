@@ -1,7 +1,7 @@
-"""Punto de entrada: ``python -m factura_viva`` (o el comando ``factura-viva``).
+"""Punto de entrada: ``python -m factura_viva`` (o el comando ``billive``).
 
 Lee ``data/raw``, valida, y escribe tablas y tablero en ``data/procesado``.
-Las claves de los PDF se piden por teclado (sin mostrarlas) y no se guardan.
+Usa la clave guardada con ``python -m factura_viva.claves`` y, si no abre, la pide por teclado.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import webbrowser
 from decimal import Decimal
 from pathlib import Path
 
-from . import __version__
+from . import __version__, claves
 from .dinero import pesos
 from .pipeline import procesar
 
@@ -29,13 +29,13 @@ def _raiz(arg: str | None) -> Path:
 
 
 def _pedir_clave(sin_preguntas: bool):
-    de_entorno = os.environ.get("FACTURA_VIVA_CLAVE")   # opcional; vive solo en la sesión de la terminal
-    usada = {"entorno": False}
+    conocidas = [c for c in (os.environ.get("FACTURA_VIVA_CLAVE"), claves.obtener("propios")) if c]
+    por_probar: dict[str, list[str]] = {}
 
     def pedir(nombre: str) -> str | None:
-        if de_entorno and not usada["entorno"]:
-            usada["entorno"] = True
-            return de_entorno
+        quedan = por_probar.setdefault(nombre, list(conocidas))
+        if quedan:
+            return quedan.pop(0)
         if sin_preguntas or not sys.stdin.isatty():
             return None
         try:
@@ -50,10 +50,10 @@ def main(argv: list[str] | None = None) -> int:
     for flujo in (sys.stdout, sys.stderr):   # consola de Windows (cp1252): no fallar por tildes
         if hasattr(flujo, "reconfigure"):
             flujo.reconfigure(encoding="utf-8", errors="replace")
-    ap = argparse.ArgumentParser(prog="factura-viva", description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(prog="billive", description=__doc__.splitlines()[0])
     ap.add_argument("--raiz", help="carpeta del proyecto (por defecto, la actual)")
     ap.add_argument("--sin-preguntas", action="store_true",
-                    help="no pedir claves: los PDF protegidos van a la cola de revisión")
+                    help="no pedir claves por teclado: lo que no abra la guardada va a la cola de revisión")
     ap.add_argument("--abrir", action="store_true", help="abrir el tablero en el navegador al terminar")
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
@@ -73,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Extractos: {r['extractos']['validos']} de {r['extractos']['archivos']} con saldos que cuadran; "
           f"{r['extractos']['en_revision']} en revisión")
     print(f"Pagos encontrados en extractos: {r['pagos']['conciliada']} de {r['facturas']['unicas']}")
+    costos = r.get("costos_bancarios") or {}
+    if costos:
+        print(f"Costo de las cuentas: {pesos(sum(map(Decimal, costos.values())))} ("
+              + ", ".join(f"{k} {pesos(Decimal(v))}" for k, v in costos.items()) + ")")
     for x in r["renta"]:
         print(f"Renta {x['anio']} - {x['adquiriente']}: deducción estimada {pesos(Decimal(x['deduccion']))} "
               f"(hasta {pesos(Decimal(x['deduccion_potencial']))} si se prueba el pago de {x['por_probar']} factura(s))")

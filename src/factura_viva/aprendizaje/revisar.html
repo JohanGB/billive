@@ -1,0 +1,73 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisar categorías</title>
+<style>
+:root{color-scheme:light dark;--f:light-dark(#f7f7f5,#161817);--c:light-dark(#fff,#202322);--t:light-dark(#1d2321,#e9ecea);
+--s:light-dark(#5c6662,#a3ada9);--b:light-dark(#d5dad7,#3a403d);--v:light-dark(#0b6b4f,#5fd0a8);--vt:light-dark(#fff,#10231c);
+--n:light-dark(#9a4a00,#ffb46b);--nf:light-dark(#fff0e0,#3a2814)}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:20px 20px 230px}
+progress{width:100%;height:8px;accent-color:var(--v)}
+h1:focus{outline:0}
+.fila{display:flex;justify-content:space-between;gap:16px;color:var(--s);font-size:14px}
+h1{font-size:28px;margin:22px 0 2px;line-height:1.2}p{margin:0 0 16px;color:var(--s)}
+h2{font-size:14px;font-weight:600;color:var(--s);margin:18px 0 6px}
+.lista{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;background:var(--c);border:1px solid var(--b);border-radius:8px;padding:7px 11px;cursor:pointer;text-align:left;overflow-wrap:anywhere}
+button:hover{border-color:var(--s)}button:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+.p[aria-pressed=true]{background:var(--nf);border-color:var(--n);color:var(--n);font-weight:600}
+.p small{display:block;color:var(--n);font-weight:600}
+footer{position:fixed;inset:auto 0 0;background:var(--c);border-top:1px solid var(--b);max-height:60vh;overflow:auto}
+footer>div{max-width:980px;margin:auto;padding:14px 20px}
+.ok{background:var(--v);color:var(--vt);border-color:var(--v);font-weight:600;padding:11px 20px}
+.cats button{padding:5px 10px;font-size:14px}[hidden]{display:none!important}#error{color:var(--n);font-weight:600}
+</style>
+<main><div class="fila"><span id="avance"></span><span id="estado" role="status"></span></div><progress id="barra"></progress>
+<h1 id="titulo" tabindex="-1"></h1><p id="ayuda"></p><div id="productos"></div></main>
+<footer><div><div id="elegir" hidden><h2 id="cuantos"></h2><div class="lista cats" id="cats"></div></div>
+<div class="lista" id="acciones"><button class="ok" id="ok"></button><button id="todos">Marcar todos</button><button id="atras">← Anterior</button></div>
+<div id="error" role="alert"></div></div></footer>
+<script>
+const $=id=>document.getElementById(id),Q=location.search;let G=[],C=[],n=0,sel=new Set(),ocupado=false;
+const nombre=c=>c||'No usar';
+function boton(texto,fn,clase){const b=document.createElement('button');b.textContent=texto;b.onclick=fn;if(clase)b.className=clase;return b}
+function listo(g){return g.productos.every(p=>p.revisado)}
+function pintar(){
+  const hechos=G.filter(listo).length;$('barra').max=G.length;$('barra').value=hechos;
+  $('avance').textContent=`${hechos} de ${G.length} grupos revisados`;$('error').textContent='';
+  const fin=n>=G.length,g=G[n];$('ok').hidden=$('todos').hidden=fin;$('atras').disabled=n==0;$('productos').textContent='';
+  if(fin){$('elegir').hidden=true;const f=G.findIndex(x=>!listo(x));
+    $('titulo').textContent=f<0?'Listo, revisaste todo':'Quedan grupos sin revisar';
+    $('ayuda').textContent=f<0?'Todo quedó guardado. Ya puedes cerrar esta página.':'Puedes seguir ahora o volver otro día.';
+    if(f>=0)$('productos').append(boton('Ir al siguiente pendiente',()=>ir(f),'ok'));return}
+  $('titulo').textContent=`¿Todo esto es ${g.propuesta}?`;
+  $('ayuda').textContent=(g.emisor?`Comprado en ${g.emisor}. `:'Varios emisores. ')+'Toca solo lo que esté mal.';
+  let emisor=null,caja;
+  g.productos.forEach((p,i)=>{
+    if(!g.emisor&&p.emisor!==emisor||!caja){if(!g.emisor){const h=document.createElement('h2');h.textContent=p.emisor;$('productos').append(h)}
+      caja=document.createElement('div');caja.className='lista';$('productos').append(caja);emisor=p.emisor}
+    const b=boton(p.texto+(p.filas.length>1?` (×${p.filas.length})`:''),()=>{sel.has(i)?sel.delete(i):sel.add(i);marcar()},'p');
+    b.dataset.i=i;if(p.categoria!==g.propuesta){const s=document.createElement('small');s.textContent='→ '+nombre(p.categoria);b.append(s)}
+    caja.append(b)});marcar()}
+function marcar(){const g=G[n];document.querySelectorAll('.p').forEach(b=>b.setAttribute('aria-pressed',sel.has(+b.dataset.i)));
+  $('elegir').hidden=!sel.size;$('acciones').hidden=!!sel.size;
+  $('cuantos').textContent=`¿Qué ${sel.size==1?'es el producto marcado':`son los ${sel.size} productos marcados`}?`;
+  const k=g.productos.filter(p=>p.categoria!==g.propuesta).length;
+  $('ok').textContent=k?`Guardar con ${k} ${k==1?'cambio':'cambios'} (Enter)`:'Todo bien (Enter)'}
+function asignar(c){const g=G[n];sel.forEach(i=>g.productos[i].categoria=c);sel.clear();pintar();$('ok').focus()}
+function ir(i){n=i;sel.clear();pintar();scrollTo(0,0);$('titulo').focus()}
+async function guardar(){if(ocupado||n>=G.length||sel.size)return;ocupado=true;$('estado').textContent='Guardando…';const g=G[n];
+  try{const r=await fetch('/guardar'+Q,{method:'POST',body:JSON.stringify(g.productos.map(p=>({filas:p.filas,categoria:p.categoria})))});
+    const d=await r.json();if(!r.ok)throw Error(d.error||'No se guardó');
+    g.productos.forEach(p=>p.revisado=true);$('estado').textContent='Guardado';ir(n+1)}
+  catch(e){$('estado').textContent='';$('error').textContent=(e instanceof TypeError?'No se guardó: el programa está cerrado. Vuelve a ejecutarlo y recarga.':e.message)}
+  finally{ocupado=false}}
+$('ok').onclick=guardar;$('atras').onclick=()=>n&&ir(n-1);$('todos').onclick=()=>{G[n].productos.forEach((_,i)=>sel.add(i));marcar()};
+document.onkeydown=e=>{if(e.repeat)return;
+  if(e.key=='Escape'&&sel.size){sel.clear();marcar()}
+  else if(e.key=='Enter'&&e.target.tagName!='BUTTON'){e.preventDefault();guardar()}};
+fetch('/datos'+Q).then(r=>r.json()).then(d=>{G=d.grupos;C=d.categorias;
+  C.forEach(c=>$('cats').append(boton(c,()=>asignar(c))));
+  $('cats').append(boton('Otra…',()=>{const c=(prompt('Nombre de la categoría nueva')||'').trim();if(c)asignar(c)}),
+    boton('No sé / no usar',()=>asignar('')),boton('Cancelar (Esc)',()=>{sel.clear();marcar()}));
+  const f=G.findIndex(g=>!listo(g));ir(f<0?G.length:f)});
+</script></html>

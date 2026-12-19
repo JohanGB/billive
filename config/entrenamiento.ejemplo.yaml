@@ -1,0 +1,14 @@
+# Copie este archivo como config/entrenamiento.yaml (fuera de git) y ponga sus rutas.
+# Los documentos se leen donde están: no se copian ni se modifican, y sus valores no entran al
+# gasto, la renta ni el tablero. Solo se aprende "descripción -> categoría".
+fuente: "C:/ruta/a/documentos"
+excluir: [carpeta_privada]          # carpetas que no se abren
+claves: {EmpresaA: empresa_a}       # carpeta -> nombre guardado con python -m factura_viva.claves
+libros:                             # libros auxiliares contables: cada renglón ya trae cuenta PUC
+  - {empresa: empresa_a, archivo: "EmpresaA/libro_auxiliar.xlsx"}
+etiquetas: data/etiquetas/etiquetas_extras.csv   # emisor_nit, descripcion, categoria, origen
+prueba_desde: 2026-05-01    # facturas desde esta fecha = prueba; no se usan para elegir nada
+semilla: 20261219
+pliegues: 5
+minimo_por_categoria: 4     # categorías con menos textos distintos no se aprenden
+precision_objetivo: 0.95    # el umbral de confianza se fija para lograrla en validación cruzada

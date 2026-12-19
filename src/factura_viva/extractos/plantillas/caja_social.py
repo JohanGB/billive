@@ -4,7 +4,7 @@ Formato validado con un extracto real de octubre de 2024:
 - Renglón de resumen con seis valores: saldo anterior, créditos, débitos (negativo),
   intereses, saldo bolsillo y nuevo saldo. Desde 2026 (validado con extractos reales de
   junio a septiembre de 2026) trae cinco: ya no imprime el saldo del bolsillo.
-- Movimientos: ``OCT 01 DESCRIPCIÓN DOCUMENTO LUGAR 50,000.00 240,112.65``. El texto no
+- Movimientos: ``OCT 01 DESCRIPCIÓN DOCUMENTO LUGAR 50,000.00 123,456.78``. El texto no
   distingue la columna débito de la crédito, así que el signo se deduce del cambio del
   saldo impreso en cada renglón; si un renglón no cuadra con su saldo, el extracto se
   rechaza.

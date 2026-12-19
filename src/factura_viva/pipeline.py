@@ -18,7 +18,8 @@ from typing import Callable
 
 import yaml
 
-from . import revision, __version__, alertas, categorias, manifiesto, pagos, renta
+from . import revision, __version__, alertas, categorias, costos_bancarios, manifiesto, pagos, renta
+from .aprendizaje import modelo as modelo_ml
 from .extractos import catalogo, validacion
 from .extractos.base import NO_ES_GASTO, Extracto, ExtractoIlegible, Movimiento, gasto_real
 from .extractos.util import enmascarar, enmascarar_texto
@@ -59,6 +60,8 @@ class Resultado:
     renta_resumen: list[renta.ResumenRenta] = field(default_factory=list)
     alertas: list[alertas.AlertaPrecio] = field(default_factory=list)
     metricas_categorias: dict | None = None
+    modelo: str = ""                     # estado del categorizador entrenado
+    costos: list[dict] = field(default_factory=list)
     resumen: dict = field(default_factory=dict)
     cfg_renta: dict = field(default_factory=dict)
 
@@ -245,10 +248,20 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
             c.motivo = por_ref[c.cufe].detalle
     cruce_por_cufe = {c.cufe: c for c in res.cruces}
 
+    cfg_costos = config / "costos_bancarios.yaml"
+    res.costos = costos_bancarios.resumir(
+        costos_bancarios.cargar_rubros(_yaml(cfg_costos) if cfg_costos.exists() else {}),
+        ((f"{x.extracto.banco} {x.extracto.numero_enmascarado}".strip(), m.fecha.strftime("%Y-%m"), m.descripcion, m.valor)
+         for x in validos for m in x.extracto.movimientos if m.clase != "duplicado"))
+
     etiquetas = _leer_etiquetas(raiz)
+    modelo, res.modelo = modelo_ml.cargar(raiz / "models" / "entrenados")
+    decir(f"  modelo de categorías: {res.modelo}")
     for f in res.facturas:
         gastos = gasto_por_linea(f)
-        clasif = [categorias.clasificar(reglas, l.descripcion, f.emisor_nombre, f.emisor_nit, f.emisor_ciiu)
+        predecir = modelo.predecir if modelo and modelo.aprobado else (lambda *_: None)
+        orden = modelo.orden if modelo and modelo.aprobado else "reglas_primero"
+        clasif = [categorias.decidir(reglas, predecir, l.descripcion, f.emisor_nombre, f.emisor_nit, f.emisor_ciiu, orden)
                   for l in f.lineas]
         # Una línea que ninguna regla reconoce (p. ej. la tarifa de servicio de un tiquete) hereda la
         # categoría de la línea de mayor gasto de su misma factura. Queda marcada como heredada.
@@ -258,6 +271,7 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
             clasif = [c if c[0] != categorias.SIN_CATEGORIA else (dominante, "heredada#factura") for c in clasif]
         for l, gasto, (cat, regla) in zip(f.lineas, gastos, clasif):
             cat_regla = cat
+            sugerida = modelo.sugerir(l.descripcion, f.emisor_nombre, f.emisor_nit) if modelo else None
             if (f.cufe, l.numero) in etiquetas:   # la etiqueta del autor manda; la regla queda para medirla
                 cat, regla = etiquetas[(f.cufe, l.numero)], "etiqueta#autor"
             res.lineas.append({
@@ -267,6 +281,8 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
                 "linea": l.numero, "descripcion": l.descripcion, "cantidad": l.cantidad, "unidad": l.unidad,
                 "precio_unitario": l.precio_unitario, "valor_sin_impuestos": f.signo * l.valor,
                 "gasto": gasto, "categoria": cat, "regla_categoria": regla, "categoria_regla": cat_regla,
+                "sugerencia_modelo": sugerida[0] if sugerida else "",
+                "confianza_modelo": f"{sugerida[1]:.2f}" if sugerida else "",
                 "fuente_archivo": f.fuente.archivo, "fuente_sha256": f.fuente.sha256,
                 "fuente_xml": f.fuente.miembro_xml, "version_codigo": version,
             })
@@ -416,7 +432,9 @@ def _escribir_tablas(res: Resultado, salida: Path, version: str, cfg_renta: dict
           "cufe_actual"])
     _csv(salida / "por_etiquetar.csv",
          [l | {"categoria_sugerida": l["categoria"], "categoria": ""} for l in res.lineas],
-         ["cufe", "linea", "fecha", "emisor_nombre", "descripcion", "gasto", "categoria_sugerida", "categoria"])
+         ["cufe", "linea", "fecha", "emisor_nombre", "descripcion", "gasto", "categoria_sugerida",
+          "sugerencia_modelo", "confianza_modelo", "categoria"])
+    _csv(salida / "costos_bancarios.csv", res.costos, ["cuenta", "mes", "rubro", "movimientos", "costo"])
 
 
 def _resumen(res: Resultado, ahora: dt.datetime, version: str) -> dict:
@@ -445,6 +463,9 @@ def _resumen(res: Resultado, ahora: dt.datetime, version: str) -> dict:
             "movimientos": sum(len(x.extracto.movimientos) for x in validos),
             "gasto_real": _q(sum((gasto_real(x.extracto) for x in validos), Decimal(0))),
         },
+        "costos_bancarios": {r: _q(sum((c["costo"] for c in res.costos if c["rubro"] == r), Decimal(0)))
+                             for r in sorted({c["rubro"] for c in res.costos})},
+        "modelo_categorias": res.modelo,
         "pagos": {estado: sum(1 for c in res.cruces if c.estado == estado)
                   for estado in ("conciliada", "declarada_por_autor", "ambigua", "sin_movimiento")},
         "renta": [{"anio": r.anio, "adquiriente": r.adquiriente_nombre, "cumple": r.facturas_cumple,

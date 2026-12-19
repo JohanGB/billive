@@ -12,3 +12,12 @@ __pycache__/
 *.egg-info/
 .venv/
 data/etiquetas/
+# Aprendido de documentos de terceros: el vocabulario puede contener nombres
+data/entrenamiento/
+models/entrenados/
+docs/interpretacion_excel.md
+# Rutas y nombres de terceros; se publica config/entrenamiento.ejemplo.yaml
+config/entrenamiento.yaml
+# Notas de trabajo locales
+PROMPT_MAESTRO.md
+.playwright-mcp/

@@ -100,7 +100,7 @@ PLANTILLA = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Factura Viva — ¿en qué se fue la plata?</title>
+<title>Billive — ¿en qué se fue la plata?</title>
 <style>
 :root{color-scheme:light;--fondo:#f4f3ef;--sup:#fcfcfb;--tinta:#0b0b0b;--tinta2:#52514e;--tenue:#898781;
   --linea:#e1e0d9;--serie:#2a78d6;--ok:#006300;--aviso:#8a5a00;--mal:#b02a2a;--chip:#eceae3}
@@ -155,7 +155,7 @@ footer{color:var(--tenue);font-size:.78rem;margin-top:20px;text-align:center}
 <body>
 <main>
 <header>
-  <h1>Factura Viva</h1>
+  <h1>Billive</h1>
   <p id="meta"></p>
   <div class="filtros" id="filtros" role="group" aria-label="Filtrar por persona"></div>
 </header>
@@ -319,7 +319,7 @@ function fijo(){
     {t:'Suma', f:x => estado(x.conciliada, 'cuadra', 'no cuadra')},
     {t:'Pago', f:x => estado(x.pago === 'conciliada', 'en extracto', x.pago === 'ambigua' ? 'ambiguo' : x.pago === 'declarada_por_autor' ? 'declarado por el autor' : 'sin extracto')},
     {t:'Fuente', f:x => `<code>${esc(x.archivo)}</code><br><code>SHA-256 ${corto(x.sha256)} · CUFE ${corto(x.cufe)}</code>`}], D.facturas);
-  $('pie').textContent = 'Factura Viva no es asesoría tributaria ni financiera. Cada cifra sale de los archivos en data/raw; las huellas completas están en data/manifest.json y las tablas en data/procesado.';
+  $('pie').textContent = 'Billive no es asesoría tributaria ni financiera. Cada cifra sale de los archivos en data/raw; las huellas completas están en data/manifest.json y las tablas en data/procesado.';
 }
 fijo(); pintar();
 </script>
