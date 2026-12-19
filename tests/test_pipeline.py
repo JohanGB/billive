@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from factura_viva import manifiesto
+from factura_viva import claves, manifiesto
 from factura_viva.pipeline import procesar
 from factura_viva.sinteticos import proyecto_demo
 
@@ -138,8 +138,11 @@ def test_aceptacion_todas_las_facturas_reales_concilian():
     assert pendientes == [], f"facturas sin conciliar: {pendientes}"
 
 
-@pytest.mark.skipif(not os.environ.get("FACTURA_VIVA_CLAVE") or not (RAIZ / "data" / "raw" / "extractos").exists(),
-                    reason="defina FACTURA_VIVA_CLAVE en la terminal para validar los extractos reales")
+CLAVE = os.environ.get("FACTURA_VIVA_CLAVE") or claves.obtener("propios")
+
+
+@pytest.mark.skipif(not CLAVE or not (RAIZ / "data" / "raw" / "extractos").exists(),
+                    reason="guarde la clave (python -m factura_viva.claves guardar propios) para validar los extractos reales")
 def test_aceptacion_todo_extracto_real_cuadra_o_va_a_revision():
     """Si una plantilla de banco interpreta un extracto, sus saldos tienen que cuadrar.
     Lo que la plantilla rechaza (ExtractoIlegible) o lo que lee el genérico sin cuadrar va a revisión."""
@@ -149,7 +152,7 @@ def test_aceptacion_todo_extracto_real_cuadra_o_va_a_revision():
     pdfs = sorted(p for p in (RAIZ / "data" / "raw" / "extractos").iterdir() if p.suffix.lower() == ".pdf")
     assert pdfs
     for pdf in pdfs:
-        paginas = leer_paginas(pdf, os.environ["FACTURA_VIVA_CLAVE"])
+        paginas = leer_paginas(pdf, CLAVE)
         lector = catalogo.elegir(paginas)
         try:
             e = lector.interpretar(paginas)

@@ -109,6 +109,7 @@ class LectorGenerico:
     def interpretar(self, paginas: list[Pagina]) -> Extracto:
         desde, hasta = _periodo(paginas)
         saldo_ini = saldo_fin = None
+        impresos = True      # un saldo deducido de los propios renglones no prueba que la lectura esté completa
         crudos = []  # (fecha, descripcion, montos, pagina, renglon, texto)
         for pag in paginas:
             for n, linea in enumerate(pag.lineas, start=1):
@@ -161,6 +162,7 @@ class LectorGenerico:
             if saldo is not None:
                 if previo is None:
                     saldo_ini = saldo - valor
+                    impresos = False
                     notas.append("saldo inicial no impreso: se dedujo del primer renglón (no sirve como prueba)")
                 previo = saldo
             movimientos.append(Movimiento(fecha=fecha, descripcion=desc, valor=valor, saldo=saldo,
@@ -168,9 +170,10 @@ class LectorGenerico:
                                           pagina=pagina, renglon=renglon, texto_original=texto))
         if saldo_fin is None and con_saldo and movimientos and movimientos[-1].saldo is not None:
             saldo_fin = movimientos[-1].saldo
+            impresos = False
             notas.append("saldo final no impreso: se tomó el saldo del último renglón")
         return Extracto(self.banco, self.producto, self.nombre, desde, hasta, saldo_ini, saldo_fin,
-                        movimientos, notas=notas)
+                        movimientos, notas=notas, saldo_inicial_impreso=impresos)
 
 
 LECTOR = LectorGenerico()

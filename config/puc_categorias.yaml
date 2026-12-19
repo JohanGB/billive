@@ -1,0 +1,36 @@
+# Cuenta contable (PUC, prefijo más largo gana) -> categoría de gasto de Billive.
+# Sale de interpretar libros auxiliares contables reales. Una cuenta con null se ignora a propósito.
+cuentas:
+  "510551": "Ropa y calzado"
+  "510563": "Educación"
+  "520563": "Educación"
+  "510584": "Salud"
+  "5110": "Servicios profesionales"
+  "513520": "Tecnología y software"
+  "513525": "Servicios públicos"
+  "513530": "Servicios públicos"
+  "513535": "Telecomunicaciones"
+  "51356001": "Telecomunicaciones"
+  "513540": "Domicilios y mensajería"
+  "61559536": "Domicilios y mensajería"
+  "5140": "Trámites y notaría"
+  "514515": "Hogar, ferretería y reparaciones"
+  "514520": "Hogar, ferretería y reparaciones"
+  "514525": "Tecnología y software"
+  "5150": "Hogar, ferretería y reparaciones"
+  "5155": "Viajes"
+  "61559561": "Viajes"
+  "519530": "Papelería y oficina"
+  "519535": "Vehículo y combustible"
+  "61559535": "Vehículo y combustible"
+  "519565": "Vehículo y combustible"
+  "519545": "Transporte"
+  "519560": "Restaurantes"
+  "61559560": "Restaurantes"
+  "615505": "Restaurantes"
+  "5305": "Intereses y cargos financieros"
+  # Cuentas mixtas o propias del negocio: enseñarían mal a un presupuesto personal.
+  "513505": null      # mezcla aseo contratado con la tarifa pública de aseo
+  "519525": null      # "aseo y cafetería" junta detergente, café, agua y comida de gato
+  "61559504": null    # refrigerios de talleres comprados en supermercado: es uso, no producto
+  "61559505": null    # talleristas

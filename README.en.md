@@ -1,6 +1,6 @@
-# Factura Viva
+# Billive
 
-[Español](README.md) · **English** · [Portfolio page](https://johangb.github.io/en/projects/factura-viva.html)
+[Español](README.md) · **English** · [Portfolio page](https://johangb.github.io/en/projects/billive.html)
 
 ![tests](https://github.com/JohanGB/billive/actions/workflows/pruebas.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -10,9 +10,10 @@ how much you can deduct in income tax for the 1 % of purchases backed by e-invoi
 products went up in price. **Every figure is traceable** back to the raw file, its SHA-256
 fingerprint, and the exact line or row it came from.
 
-> Status: **v0.2 — phase 1 (useful MVP without ML)**. Bank templates: AV Villas (credit card),
-> Caja Social, Nequi, Nu account and Nu card. Not tax or financial advice.
+> Status: **v0.3 — phase 1 complete; first trained model, not approved yet (suggestions only)**. Bank templates:
+> AV Villas (credit card), Bancolombia, BBVA, Caja Social, Nequi, Nu account and Nu card. Not tax or financial advice.
 > Personal data never leaves the local folder: `data/raw`, `data/procesado` and the manifest are git-ignored.
+> Formerly Factura Viva; the Python package keeps the name `factura_viva`.
 
 ## What it answers today
 
@@ -21,6 +22,7 @@ fingerprint, and the exact line or row it came from.
 | Were my invoices read correctly? | ZIP → `AttachedDocument` XML → UBL 2.1 invoice; de-duplicated by CUFE | 9 checks per invoice: lines + taxes = total, CUFE, DIAN validation |
 | Were my statements read correctly? | One template per bank; generic reader for new banks | Opening balance + movements = closing balance; otherwise sent to a review queue |
 | Where did the money go? | Rule-based categories, recording which rule decided | Dashboard with the source table under every chart |
+| What do my accounts cost? | 4x1000 tax, fees, their VAT, card fees and withholdings, per account and month | 15 of 15 totals match a hand-kept accounting workbook |
 | How much really left my accounts? | Statement outflows minus transfers between my own products | Every movement keeps its PDF page and row |
 | How much can I deduct? | 1 % of e-invoiced purchases, capped at 240 UVT (art. 336-5, Tax Code) | Status and reason per invoice; rules in `config/renta.yaml` with source and verification status |
 | What got more expensive? | Same product and issuer, current price vs. previous median | Needs two purchases on different dates |
@@ -31,10 +33,11 @@ fingerprint, and the exact line or row it came from.
 pip install -e ".[dev]"
 python ejemplos/demo_sintetico.py   # full demo with synthetic data, opens the dashboard
 python -m factura_viva --abrir      # with your own files in data/raw/
-pytest -q                           # 95 tests (93 pass in CI, 2 skipped)
+pytest -q                           # 143 tests (138 pass in CI, 5 skipped: private data or Windows only)
 ```
 
-Password-protected PDFs: the password is requested at the prompt, never shown and **never stored**.
+Password-protected PDFs: requested at the prompt, or stored encrypted with your Windows account, outside the
+project (`python -m factura_viva.claves guardar propios`). `python -m factura_viva.auto` refreshes everything only when files change.
 
 ## Architecture
 
@@ -70,14 +73,15 @@ The catalog discovers it automatically.
 
 ## Limitations
 
-- Version 0.2, phase 1: a useful MVP without machine learning. Categories come from rules, not a model.
+- The trained model **did not beat the baseline** and decides no figures: on 85 test texts, rules + model get 39 % right and
+  "the issuer's usual category" 36 % (95 % CI of the difference: −8 to +14 points). Categories in use come from rules.
 - Price alerts need two purchases of the same product on different dates.
-- Templates exist for five bank products only; others go through the generic reader and, if they do not reconcile, to review.
+- Banks without a template go through the generic reader and, if the balance cannot be proven, to review.
 - Not tax or financial advice.
 
 ## Roadmap (phase 2+)
 
-- 20–50 labelled invoices to measure per-category F1 and train LightGBM on TF-IDF against the rule baseline.
+- More of my own invoices for a fresh test of the categorizer, which fails mostly on new issuers.
 - Product normalization, association rules and monthly spending forecasts (need more history).
 - Export movements to [MyCents](https://github.com/JohanGB/App_HomeFinance).
 

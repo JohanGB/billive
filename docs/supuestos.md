@@ -22,3 +22,11 @@
    la plantilla es `data/procesado/por_etiquetar.csv`) para medir F1 por categoría.
 5. Fase 2: LightGBM sobre TF-IDF contra la línea base de reglas, normalización de productos
    y pronóstico de gasto, cuando haya 20–50 facturas.
+
+## Añadidos en v0.3
+
+| # | Supuesto | Por qué | Cómo se verifica |
+|---|---|---|---|
+| S10 | La cuenta PUC de un contador equivale a una categoría de gasto | Es la única etiqueta humana disponible | Revisar `config/puc_categorias.yaml`; las cuentas mixtas están excluidas |
+| S11 | Las categorías propuestas por Claude para las facturas de entrenamiento son correctas | Sin ellas no se puede medir | El autor las confirmó por grupos, sin cambios (19-dic-2026) |
+| S12 | Una diferencia de menos de $50 con total múltiplo de $50 es redondeo de caja | Aparece en 13 facturas de un mismo supermercado | Comparar con un tiquete |

@@ -1,6 +1,6 @@
-# Factura Viva
+# Billive
 
-**Español** · [English](README.en.md) · [Ficha en el portafolio](https://johangb.github.io/proyectos/factura-viva.html)
+**Español** · [English](README.en.md) · [Ficha en el portafolio](https://johangb.github.io/proyectos/billive.html)
 
 ![pruebas](https://github.com/JohanGB/billive/actions/workflows/pruebas.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
@@ -10,7 +10,8 @@ cuentas, cuánto se puede deducir en renta por el 1 % de compras con factura ele
 qué productos subieron de precio. **Cada cifra se rastrea** hasta el archivo crudo, su
 huella SHA-256 y la línea o el renglón del que salió.
 
-> Estado: **v0.2 — fase 1 (MVP útil sin ML)**. Plantillas: AV Villas (tarjeta), Caja Social, Nequi, Nu cuenta y Nu tarjeta. No es asesoría tributaria ni financiera.
+> Estado: **v0.3 — fase 1 completa; primer modelo entrenado, aún sin aprobar (solo sugiere)**. Plantillas: AV Villas (tarjeta), Bancolombia, BBVA, Caja Social, Nequi, Nu cuenta y Nu tarjeta. No es asesoría tributaria ni financiera.
+> Antes se llamaba Factura Viva; el paquete de Python conserva el nombre `factura_viva`.
 > Los datos personales no salen de esta carpeta: `data/raw`, `data/procesado` y el
 > manifiesto están fuera de git.
 
@@ -21,6 +22,7 @@ huella SHA-256 y la línea o el renglón del que salió.
 | ¿Mis facturas están bien leídas? | ZIP → XML `AttachedDocument` → factura UBL 2.1; sin duplicados por CUFE | 9 chequeos por factura: líneas + impuestos = total, CUFE, validación DIAN |
 | ¿Mis extractos están bien leídos? | Una plantilla por banco; lector genérico para bancos nuevos | Saldo inicial + movimientos = saldo final y totales por rubro; si no cuadra, va a revisión |
 | ¿En qué se fue la plata? | Categorías por reglas, con la regla que decidió | Tablero con la tabla de origen debajo de cada gráfica |
+| ¿Cuánto cuesta tener las cuentas? | 4x1000, comisiones, su IVA, cuota de manejo y retenciones, por cuenta y mes | 15 de 15 totales iguales a los de un libro contable hecho a mano |
 | ¿Cuánto salió de verdad? | Salidas de cada extracto sin movimientos entre productos propios | Cada movimiento con página y renglón del PDF |
 | ¿Cuánto deduzco en renta? | 1 % de compras con factura electrónica, tope 240 UVT (art. 336-5 ET) | Estado por factura y motivo; reglas en `config/renta.yaml` con fuente y estado |
 | ¿Qué subió de precio? | Mismo producto y emisor, precio actual contra la mediana anterior | Necesita dos compras en fechas distintas |
@@ -34,14 +36,22 @@ python -m factura_viva --abrir
 pytest -q
 ```
 
+- **Automático**: `python -m factura_viva.auto` solo trabaja si hay archivos nuevos; está pensado para el
+  Programador de tareas de Windows. Registro: `data/entrenamiento/automatico.log`.
+- Para reentrenar el categorizador: `pip install -e ".[ml]"` y `python -m factura_viva.aprendizaje.entrenar`
+  (copie `config/entrenamiento.ejemplo.yaml` como `config/entrenamiento.yaml` y ponga sus rutas). Sin modelo, todo funciona con reglas.
+- Revisar las etiquetas propuestas por grupos, en el navegador: `python -m factura_viva.aprendizaje.revisar`.
+- Abrir los extractos con clave de la carpeta de entrenamiento: `python -m factura_viva.aprendizaje.abrir_extractos`.
 - Ponga los ZIP de Gmail en `data/raw/facturas/` (sin descomprimir) y los PDF en `data/raw/extractos/`.
-- Si un PDF tiene clave, el programa la pide por teclado, no la muestra y **no la guarda**.
+- Si un PDF tiene clave, el programa usa la guardada con `python -m factura_viva.claves guardar propios`; si no abre, la pide
+  por teclado. Se guardan cifradas con la cuenta de Windows, fuera de esta carpeta.
 - Sin datos propios: `python ejemplos/demo_sintetico.py` crea un proyecto con datos inventados
   y abre su tablero.
 
 Lo que queda en `data/procesado/`: `tablero.html`, `facturas.csv`, `lineas.csv`,
 `movimientos.csv`, `extractos.csv`, `pagos.csv`, `renta_resumen.csv`, `alertas_precio.csv`,
 `chequeos_facturas.csv`, `chequeos_extractos.csv`, `cola_revision.csv`, `por_etiquetar.csv`,
+`costos_bancarios.csv`,
 `avisos.csv` (duplicados, meses faltantes, pagos no encontrados) y `transferencias_propias.csv`
 y `resumen.json`.
 
@@ -60,6 +70,8 @@ flowchart LR
   C --> X[pagos.py<br/>factura ↔ movimiento]
   V -- cuadra --> X
   C --> CAT[categorias.py<br/>reglas YAML]
+  ML[aprendizaje/<br/>modelo entrenado] -. sugiere .-> CAT
+  V -- cuadra --> CB[costos_bancarios.py]
   X --> R[renta.py<br/>deducción 1 %]
   C --> A[alertas.py<br/>alzas de precio]
   CAT --> TB[tablero.html]
@@ -80,7 +92,7 @@ lector genérico, aparece en la cola de revisión con el motivo.
    `version_codigo`. `data/manifest.json` guarda la huella de cada archivo crudo.
 2. **Crudos inmutables**: si un archivo de `data/raw` cambia de contenido, el proceso se detiene.
 3. **Privacidad**: nada sale de la carpeta; los números de producto se guardan solo con sus
-   últimos cuatro dígitos; las claves nunca se escriben.
+   últimos cuatro dígitos; las claves nunca quedan en el proyecto (cifradas en la cuenta de Windows).
 4. **Prefiere no afirmar a afirmar mal**: un cruce ambiguo no se asigna; una plantilla que no
    ha visto un caso real lo manda a revisión en vez de adivinar.
 5. **Reglas como datos**: tributarias en `config/renta.yaml` (vigencia, fuente, estado),
@@ -92,27 +104,29 @@ lector genérico, aparece en la cola de revisión con el motivo.
 config/               reglas y tolerancias (YAML)
 data/raw/             facturas y extractos tal como llegan (privado, inmutable)
 data/procesado/       tablas y tablero (privado, se regenera)
-src/factura_viva/     facturas/ · extractos/ · pagos · categorias · renta · alertas · tablero · pipeline · cli
-tests/                95 pruebas (93 pasan en la CI, 2 se omiten): casos resueltos, propiedades y aceptación con datos reales
+src/factura_viva/     facturas/ · extractos/ · aprendizaje/ · costos_bancarios · pagos · categorias · renta · alertas · tablero · pipeline · cli
+tests/                143 pruebas (138 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
 ejemplos/             demostración con datos sintéticos
 docs/                 decisiones · supuestos · uso de IA
-models/model_cards/   ficha de la línea base de categorización
+models/model_cards/   fichas de las reglas y del modelo entrenado
 ```
 
 Documentos: [decisiones](docs/decisiones.md) · [supuestos](docs/supuestos.md) ·
-[uso de IA](docs/uso_de_ia.md) · [ficha de categorización](models/model_cards/categorizacion_reglas.md)
+[uso de IA](docs/uso_de_ia.md) · [ficha de reglas](models/model_cards/categorizacion_reglas.md) ·
+[ficha del modelo](models/model_cards/categorizacion_entrenada.md)
 
 ## Limitaciones
 
-- Versión 0.2, fase 1: un MVP útil sin aprendizaje automático. Las categorías salen de reglas, no de un modelo.
+- El modelo entrenado **no superó la línea base** y no decide cifras: en 85 textos de prueba, reglas + modelo acierta
+  39 % y "la categoría habitual del emisor", 36 % (IC 95 % de la diferencia: −8 a +14 puntos).
+- Las categorías en uso salen de reglas escritas para pocas facturas: con emisores nuevos, más líneas quedan sin categoría.
 - Las alertas de precio necesitan dos compras del mismo producto en fechas distintas.
-- Solo hay plantillas para cinco productos bancarios; los demás pasan por el lector genérico y, si no cuadran, a revisión.
-- No es asesoría tributaria ni financiera.
+- Los bancos sin plantilla pasan por el lector genérico y, si no se puede probar el cuadre, van a revisión.
+- Las claves guardadas y la ejecución automática son para Windows.
 
 ## Lo que falta (fase 2 en adelante)
 
-- Más facturas (20–50) y etiquetas del autor para medir F1 por categoría y entrenar
-  LightGBM sobre TF-IDF contra la línea base de reglas.
+- Sumar facturas propias para una prueba nueva: el primer modelo no superó la línea base, sobre todo con emisores nuevos.
 - Normalización de productos, reglas de asociación y pronóstico de gasto mensual: necesitan
   historia que hoy no existe (7 facturas).
 - Plantilla de AV Villas con movimientos (el extracto disponible no tiene ninguno).

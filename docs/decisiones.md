@@ -53,3 +53,22 @@
   asociación, alzas anómalas y pronóstico de gasto) se entrenan cuando haya **al menos 30 facturas únicas**.
   Con 7 no hay con qué entrenar ni medir. El umbral está en `config/conciliacion.yaml` (`fase2.facturas_minimas`)
   y cada ejecución informa cuántas faltan. Mientras tanto se usan las reglas (línea base).
+
+## Fase 2, primer entrenamiento (v0.3, 19-dic-2026)
+
+- **El autor pidió entrenar** con documentos contables reales de terceros. Adelanta la categorización; los demás
+  modelos siguen esperando 30 facturas propias.
+- **Los datos de terceros solo enseñan.** Se leen donde están, no pasan a `data/raw` y no suman en gasto,
+  renta ni tablero. El modelo y el corpus quedan fuera de git porque su vocabulario puede tener nombres.
+- **El modelo no superó la línea base**, así que solo sugiere. Decide únicamente si la evaluación lo aprueba
+  ([ficha](../models/model_cards/categorizacion_entrenada.md)).
+- **Reglas v0.2 congeladas** en `models/categorias_v0.2_linea_base.yaml`: ampliar las reglas no mueve la vara.
+- **Costos bancarios** (`config/costos_bancarios.yaml`): reproduce las columnas del libro de bancos. No suma
+  gasto nuevo: es otra vista de movimientos ya contados.
+- **No se implementó** deducir retenciones probando combinaciones ni el emparejamiento forzado de pagos:
+  ambos producen respuestas que parecen correctas sin serlo.
+- **Claves guardadas y ejecución automática (pedido del autor).** Reemplaza a D16: las claves se guardan cifradas con
+  DPAPI en la cuenta de Windows, fuera del proyecto. Cada carpeta usa solo su propia clave. Una tarea
+  programada corre cada hora y reentrena únicamente cuando todas las etiquetas están revisadas.
+- **Nombre público: Billive.** El paquete de Python conserva el nombre `factura_viva` para no romper comandos ni
+  tareas ya instaladas. Las rutas y los nombres de terceros viven en `config/entrenamiento.yaml`, fuera de git.

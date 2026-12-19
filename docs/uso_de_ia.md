@@ -16,3 +16,13 @@
   el texto oficial del art. 336 ET y del Decreto 2231 de 2023.
 - Los datos personales se procesaron en un espacio de trabajo privado y temporal de la
   sesión; ninguna clave ni número completo de producto quedó escrito en el proyecto.
+
+## v0.3 (19-dic-2026)
+
+- **Claude** leyó libros contables y facturas de terceros (no publicados), escribió el lector de PDF, el
+  entrenamiento y los costos bancarios, y **propuso** 452 etiquetas. El autor las confirmó por grupos, sin cambios.
+- **Verificado en Windows 11**: 143 pruebas pasan. 232 de
+  232 facturas PDF cuadran. 15 de 15 totales bancarios coinciden con un libro contable hecho a mano.
+- **Con las claves**: 12 de 12 extractos del autor y 21 de 21 de terceros cuadran.
+- **Errores que encontró la revisión**: el lector genérico daba por válido un extracto cuyos saldos había deducido él
+  mismo, y la regla del 4x1000 no reconocía una devolución. Ambos se corrigieron.
