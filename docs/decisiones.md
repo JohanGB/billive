@@ -13,7 +13,7 @@
 | D9 | Plantilla de AV Villas: rechaza extractos con movimientos | Solo hay un extracto real y no tiene movimientos; no hay con qué validar el formato de las filas | Escribir un lector de filas sin haber visto ninguna |
 | D10 | "Gasto real" excluye traslados a bolsillos, transferencias a uno mismo y el pago de la tarjeta propia | Contarlos duplicaría el gasto (la compra ya está en la tarjeta) | Sumar todas las salidas |
 | D11 | Cruce factura ↔ movimiento: uno a uno, y si hay empate se declara ambiguo | Un cruce equivocado se convertiría en "prueba" de pago para la deducción | Tomar siempre el mejor puntaje |
-| D12 | Deducción del 1 % sobre el valor **antes de impuestos**; se muestra también sobre el total | Lectura conservadora mientras la regla siga `por_verificar` | Calcular sobre el total pagado |
+| D12 | ~~Deducción del 1 % sobre el valor **antes de impuestos**~~ Reemplazada el 22-dic-2026 por D22 | Lectura conservadora mientras la regla siguiera `por_verificar` | Calcular sobre el total pagado |
 | D13 | Una línea sin categoría hereda la de la línea de mayor gasto de su factura (`heredada#factura`) | La tarifa de servicio de un tiquete es gasto de viaje | Dejarla en "Sin categoría" |
 | D14 | `data/manifest.json` fuera de git | Los nombres de archivo contienen números de cuenta | Publicarlo (lo pide el estándar general del portafolio) |
 | D15 | Tablero en un solo HTML sin recursos externos | Se abre sin internet y no envía datos a ningún servidor | Aplicación web con servidor |
@@ -72,3 +72,15 @@
   programada corre cada hora y reentrena únicamente cuando todas las etiquetas están revisadas.
 - **Nombre público: Billive.** El paquete de Python conserva el nombre `factura_viva` para no romper comandos ni
   tareas ya instaladas. Las rutas y los nombres de terceros viven en `config/entrenamiento.yaml`, fuera de git.
+
+## Renta verificada y exportación a MyCents (22-dic-2026)
+
+- **D22. La deducción del 1 % se calcula sobre el total pagado, con IVA.** El Concepto DIAN 003313 de 2024 lo dice
+  expresamente, salvo que ese IVA se haya usado en otro beneficio; el tablero muestra también esa cifra. **Las
+  estimaciones anteriores quedaban por debajo** en las facturas con IVA.
+- **Error corregido:** el campo `base` de `config/renta.yaml` no se leía, así que cambiarlo no tenía efecto. Ahora
+  manda, y un valor desconocido detiene el proceso.
+- **D23. `mycents.csv` sale de los movimientos, no de las facturas.** Su suma es el gasto real del resumen. Las facturas
+  sin pago encontrado no se exportan: podrían ser un gasto que ya está en el extracto con otro valor.
+- **D24. Los movimientos sin factura salen sin categoría.** Las reglas se escribieron para líneas de factura; aplicarlas
+  al texto del banco sería adivinar.

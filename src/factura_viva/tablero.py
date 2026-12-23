@@ -76,7 +76,7 @@ def datos_tablero(res: "Resultado") -> dict:
                    "cumple": r.facturas_cumple, "por_probar": r.facturas_por_probar,
                    "no_cumple": r.facturas_no_cumple, "base_cumple": _n(r.base_cumple),
                    "base_por_probar": _n(r.base_por_probar), "deduccion": _n(r.deduccion),
-                   "potencial": _n(r.deduccion_potencial), "sobre_total": _n(r.deduccion_sobre_total),
+                   "potencial": _n(r.deduccion_potencial), "sin_impuestos": _n(r.deduccion_sin_impuestos),
                    "tope": _n(r.tope) if r.tope is not None else None, "uvt": _n(r.uvt) if r.uvt else None,
                    "estado_uvt": r.estado_uvt, "notas": r.notas} for r in res.renta_resumen],
         "alertas": [{"emisor": a.emisor, "producto": a.producto, "antes": _n(a.precio_anterior),
@@ -85,6 +85,8 @@ def datos_tablero(res: "Resultado") -> dict:
         "fuentes_renta": {
             "regla": res.cfg_renta.get("deduccion_factura_electronica", [{}])[-1].get("fuente", ""),
             "estado_regla": res.cfg_renta.get("deduccion_factura_electronica", [{}])[-1].get("estado", ""),
+            "base": res.cfg_renta.get("deduccion_factura_electronica", [{}])[-1].get("base", ""),
+            "fuente_base": res.cfg_renta.get("deduccion_factura_electronica", [{}])[-1].get("fuente_base", ""),
             "prueba": res.cfg_renta.get("prueba_de_pago", {}).get("fuente", ""),
         },
     }
@@ -268,7 +270,8 @@ function pintar(){
     }</tbody></table></div></details>
     <p class="nota">Base legal: ${esc(D.fuentes_renta.regla)} (${esc(D.fuentes_renta.estado_regla.replace('_',' '))}). ${esc(D.fuentes_renta.prueba)}.
       La deducción exige además que la compra no se haya usado en otro beneficio tributario: eso solo lo sabe quien declara.
-      Se calcula sobre el valor antes de impuestos; sobre el total pagado sería ${rs.map(r => cop.format(r.sobre_total)).join(' / ')}.</p>`
+      Se calcula sobre ${D.fuentes_renta.base === 'total' ? 'el total pagado, con IVA' : 'el valor antes de impuestos'} (${esc(D.fuentes_renta.fuente_base)}).
+      Si el IVA ya se usó en otro beneficio, sería ${rs.map(r => cop.format(r.sin_impuestos)).join(' / ')}.</p>`
     : '<p class="nota">No hay facturas para este filtro.</p>';
 }
 

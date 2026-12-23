@@ -1,11 +1,11 @@
-# Supuestos y pendientes (v0.1)
+# Supuestos y pendientes (al día en v0.3)
 
 | # | Supuesto | Por qué | Cómo se verifica |
 |---|---|---|---|
 | S1 | Quien aparece como adquiriente es quien podría usar la deducción | Art. 336-5 ET exige que la factura identifique al comprador | Dos de las 7 facturas están a nombre de otra persona del hogar: se reportan por persona |
-| S2 | La deducción del 1 % se calcula antes de impuestos | La norma dice "valor de las adquisiciones" | Leer el Decreto 2231 de 2023 y la doctrina DIAN; cambiar `base` en `config/renta.yaml` |
-| S3 | Un pago visible en un extracto prueba el pago electrónico aunque la factura diga efectivo | Concepto DIAN 738 de 2024 (leído en reseña del INCP, no en el texto) | Leer el concepto en dian.gov.co |
-| S4 | UVT 2025 = $49.799 | Fuente secundaria | Resolución DIAN 000193 de 2024 |
+| S2 | ❌ **Era falso; corregido (22-dic-2026).** Se suponía que la deducción del 1 % se calcula antes de impuestos. La DIAN dice que incluye el IVA, salvo que ya se haya usado en otro beneficio | La norma dice "valor de las adquisiciones" sin distinguir | Leído: [Concepto DIAN 003313 de 2024](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_3313_2024.htm). El concepto no menciona el impuesto al consumo: aquí va dentro del total |
+| S3 | ✅ **Confirmado (22-dic-2026).** Un pago visible en un extracto prueba el pago electrónico aunque la factura diga efectivo | Libertad probatoria | Leído: [Concepto DIAN 006258 (int. 738) de 2024](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_6258_2024.htm) |
+| S4 | ✅ **Confirmado (22-dic-2026).** UVT 2025 = $49.799 | Resolución DIAN 000193 de 2024, art. 1 | Leído en el [normograma de la DIAN](https://normograma.dian.gov.co/dian/compilacion/docs/resolucion_dian_0193_2024.htm) |
 | S5 | Tabla de medios de pago del XML (10 efectivo, 48 tarjeta crédito, 49 débito…) | Anexo técnico de factura electrónica, citado de memoria | Anexo técnico vigente en dian.gov.co |
 | S6 | Los intereses facturados (mora, corrientes) son "Intereses y cargos financieros", no educación | La línea describe mejor el gasto que el emisor | Criterio del autor |
 | S7 | Una salida que entra a otro producto propio por el mismo valor (±1 día) es plata propia, no gasto. Las demás transferencias sí cuentan como gasto | El autor confirmó que todas las cuentas cargadas son suyas; si el destino no tiene extracto cargado no se puede saber | `transferencias_propias.csv`; lista `cuentas_propias` en `config/conciliacion.yaml` para destinos sin extracto |
@@ -14,7 +14,8 @@
 
 ## Pendientes
 
-1. Verificar S2–S5 contra el texto oficial y pasar las reglas a `verificado`.
+1. Verificar S5 (tabla de medios de pago) contra el anexo técnico 1.9. S2, S3 y S4 ya se leyeron en la DIAN.
+   La UVT de 2027 se agrega cuando salga la resolución definitiva (al 22-dic-2026 solo hay proyecto).
 2. Extractos que faltan (ver `avisos.csv`): Caja Social de octubre de 2026, Nequi de septiembre de 2026,
    Nu de junio a septiembre de 2026. Con los cargados cruza 1 de 7 pagos.
 3. Extracto de AV Villas con movimientos para completar su plantilla.
