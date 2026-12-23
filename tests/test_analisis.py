@@ -126,21 +126,32 @@ def test_estados_segun_medio_de_pago_y_prueba_bancaria():
 
 
 def test_resumen_por_persona_y_anio_con_tope():
-    # Persona A, 2026: 1.000.000 (tarjeta) + 500.000 (efectivo sin prueba). 1 % de 1.000.000 = 10.000.
+    # Persona A, 2026: 1.190.000 con IVA (tarjeta) + 500.000 (efectivo sin prueba). 1 % de 1.190.000 = 11.900.
     fs = [fac("A1", lineas=[("x", "1", "1000000", "19")], medio="48"),
           fac("A2", lineas=[("y", "1", "500000", "0")], medio="10"),
           fac("B1", lineas=[("z", "1", "200000", "0")], medio="49", adq_id="2000000002", adquiriente="OTRA PERSONA")]
     ev = [renta.evaluar(f, CFG_RENTA, False) for f in fs]
     r = {x.adquiriente_id: x for x in renta.resumir(fs, ev, CFG_RENTA)}
     a = r["1000000001"]
-    assert (a.deduccion, a.deduccion_potencial) == (Decimal("10000"), Decimal("15000"))
-    assert a.deduccion_sobre_total == Decimal("11900")              # con IVA: 1.190.000
+    assert (a.deduccion, a.deduccion_potencial) == (Decimal("11900"), Decimal("16900"))
+    assert a.deduccion_sin_impuestos == Decimal("10000")            # si el IVA ya se usó en otro beneficio
     assert a.tope == Decimal("52374") * 240 and a.estado_uvt == "verificado"
     assert r["2000000002"].deduccion == Decimal("2000")
     # Tope: una compra enorme no puede dar más de 240 UVT.
     grande = fac("G", lineas=[("casa", "1", "5000000000", "0")], medio="48")
     tope = renta.resumir([grande], [renta.evaluar(grande, CFG_RENTA, False)], CFG_RENTA)[0]
     assert tope.deduccion == Decimal("52374") * 240
+
+
+def test_la_base_configurada_se_respeta():
+    """Antes `base` no se leía: cambiarla en el YAML no tenía efecto."""
+    fs = [fac("A1", lineas=[("x", "1", "1000000", "19")], medio="48")]
+    cfg = {**CFG_RENTA, "deduccion_factura_electronica": [
+        {**r, "base": "valor_sin_impuestos"} for r in CFG_RENTA["deduccion_factura_electronica"]]}
+    assert renta.resumir(fs, [renta.evaluar(fs[0], cfg, False)], cfg)[0].deduccion == Decimal("10000")
+    cfg["deduccion_factura_electronica"][0]["base"] = "otra"
+    with pytest.raises(ValueError, match="base"):
+        renta.resumir(fs, [renta.evaluar(fs[0], cfg, False)], cfg)
 
 
 def test_nota_credito_reduce_la_base():
@@ -156,6 +167,7 @@ def test_reglas_tributarias_declaran_fuente_y_estado():
         assert u["estado"] == "por_verificar" or (u.get("url") and u.get("consultado"))
     for r in CFG_RENTA["deduccion_factura_electronica"]:
         assert r["fuente"] and r["estado"] in ("verificado", "por_verificar")
+        assert r["estado"] == "por_verificar" or (r.get("url") and r.get("consultado"))
 
 
 # ------------------------------------------------------------------ alertas

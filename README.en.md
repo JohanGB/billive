@@ -33,7 +33,7 @@ fingerprint, and the exact line or row it came from.
 pip install -e ".[dev]"
 python ejemplos/demo_sintetico.py   # full demo with synthetic data, opens the dashboard
 python -m factura_viva --abrir      # with your own files in data/raw/
-pytest -q                           # 143 tests (138 pass in CI, 5 skipped: private data or Windows only)
+pytest -q                           # 149 tests (144 pass in CI, 5 skipped: private data or Windows only)
 ```
 
 Password-protected PDFs: requested at the prompt, or stored encrypted with your Windows account, outside the
@@ -63,6 +63,10 @@ flowchart LR
 Adding a bank = dropping one file in `src/factura_viva/extractos/plantillas/` that defines `LECTOR`.
 The catalog discovers it automatically.
 
+**Into MyCents.** Every run writes `data/procesado/mycents.csv`, which [MyCents](https://github.com/JohanGB/App_HomeFinance)
+imports from its menu: one row per movement that counts as spending, adding up to the reported real spending. Each row
+carries a reference, so importing again never duplicates.
+
 ## Principles
 
 1. **Traceability** — every row carries source file, SHA-256, line/row and code version.
@@ -83,7 +87,6 @@ The catalog discovers it automatically.
 
 - More of my own invoices for a fresh test of the categorizer, which fails mostly on new issuers.
 - Product normalization, association rules and monthly spending forecasts (need more history).
-- Export movements to [MyCents](https://github.com/JohanGB/App_HomeFinance).
 
 Docs (Spanish): [decisions](docs/decisiones.md) · [assumptions](docs/supuestos.md) · [AI usage](docs/uso_de_ia.md)
 

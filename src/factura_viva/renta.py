@@ -41,13 +41,13 @@ class ResumenRenta:
     tope: Decimal | None
     base_cumple: Decimal = Decimal(0)
     base_por_probar: Decimal = Decimal(0)
-    base_cumple_total: Decimal = Decimal(0)
+    base_cumple_sin_impuestos: Decimal = Decimal(0)
     facturas_cumple: int = 0
     facturas_por_probar: int = 0
     facturas_no_cumple: int = 0
     deduccion: Decimal = Decimal(0)              # 1 % de lo que ya cumple, limitado al tope
     deduccion_potencial: Decimal = Decimal(0)    # si además se prueba el pago de las pendientes
-    deduccion_sobre_total: Decimal = Decimal(0)  # misma cuenta con impuestos incluidos
+    deduccion_sin_impuestos: Decimal = Decimal(0)  # si el IVA ya se usó en otro beneficio
     notas: list[str] = field(default_factory=list)
 
 
@@ -91,6 +91,14 @@ def _regla(cfg: dict, anio: int) -> dict:
     return max(vigentes, key=lambda r: r["desde"])
 
 
+def _base(regla: dict):
+    """Qué valor de la factura entra al 1 %, según ``base`` en ``config/renta.yaml``."""
+    campos = {"total": "base_total", "valor_sin_impuestos": "base_sin_impuestos"}
+    if regla.get("base") not in campos:
+        raise ValueError(f"base de la deducción desconocida: {regla.get('base')!r} (use {' o '.join(campos)})")
+    return lambda e: getattr(e, campos[regla["base"]])
+
+
 def resumir(facturas: list[Factura], evaluaciones: list[EvaluacionRenta], cfg: dict) -> list[ResumenRenta]:
     uvts = {u["anio"]: u for u in cfg["uvt"]}
     nombres: dict[str, str] = {}
@@ -109,12 +117,13 @@ def resumir(facturas: list[Factura], evaluaciones: list[EvaluacionRenta], cfg: d
                 u["estado"] if u else "sin dato",
                 uvt * Decimal(str(regla["tope_uvt"])) if uvt else None)
         g = grupos[clave]
+        base = _base(_regla(cfg, e.anio))
         if e.estado == "cumple":
-            g.base_cumple += e.base_sin_impuestos
-            g.base_cumple_total += e.base_total
+            g.base_cumple += base(e)
+            g.base_cumple_sin_impuestos += e.base_sin_impuestos
             g.facturas_cumple += 1
         elif e.estado == "por_probar":
-            g.base_por_probar += e.base_sin_impuestos
+            g.base_por_probar += base(e)
             g.facturas_por_probar += 1
         else:
             g.facturas_no_cumple += 1
@@ -128,7 +137,7 @@ def resumir(facturas: list[Factura], evaluaciones: list[EvaluacionRenta], cfg: d
 
         g.deduccion = uno(g.base_cumple)
         g.deduccion_potencial = uno(g.base_cumple + g.base_por_probar)
-        g.deduccion_sobre_total = uno(g.base_cumple_total)
+        g.deduccion_sin_impuestos = uno(g.base_cumple_sin_impuestos)
         if g.tope is None:
             g.notas.append(f"no hay UVT registrada para {anio}: no se aplicó el tope")
         if regla["estado"] != "verificado":

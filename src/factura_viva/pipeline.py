@@ -18,7 +18,7 @@ from typing import Callable
 
 import yaml
 
-from . import revision, __version__, alertas, categorias, costos_bancarios, manifiesto, pagos, renta
+from . import revision, __version__, alertas, categorias, costos_bancarios, manifiesto, mycents, pagos, renta
 from .aprendizaje import modelo as modelo_ml
 from .extractos import catalogo, validacion
 from .extractos.base import NO_ES_GASTO, Extracto, ExtractoIlegible, Movimiento, gasto_real
@@ -426,7 +426,7 @@ def _escribir_tablas(res: Resultado, salida: Path, version: str, cfg_renta: dict
           for r in res.renta_resumen],
          ["anio", "adquiriente_id", "adquiriente_nombre", "facturas_cumple", "facturas_por_probar",
           "facturas_no_cumple", "base_cumple", "base_por_probar", "deduccion", "deduccion_potencial",
-          "deduccion_sobre_total", "uvt", "estado_uvt", "tope", "notas"])
+          "deduccion_sin_impuestos", "uvt", "estado_uvt", "tope", "notas"])
     _csv(salida / "alertas_precio.csv", [vars(a) for a in res.alertas],
          ["emisor", "producto", "precio_anterior", "precio_actual", "cambio", "fecha_actual", "compras_previas",
           "cufe_actual"])
@@ -435,6 +435,7 @@ def _escribir_tablas(res: Resultado, salida: Path, version: str, cfg_renta: dict
          ["cufe", "linea", "fecha", "emisor_nombre", "descripcion", "gasto", "categoria_sugerida",
           "sugerencia_modelo", "confianza_modelo", "categoria"])
     _csv(salida / "costos_bancarios.csv", res.costos, ["cuenta", "mes", "rubro", "movimientos", "costo"])
+    _csv(salida / "mycents.csv", mycents.filas(res), mycents.COLUMNAS)
 
 
 def _resumen(res: Resultado, ahora: dt.datetime, version: str) -> dict:

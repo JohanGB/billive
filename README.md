@@ -86,6 +86,11 @@ defina `LECTOR` (con `reconoce` e `interpretar`). No se toca nada más: el catá
 descubre solo. Si un PDF de un banco sin plantilla no pasa la validación de saldos con el
 lector genérico, aparece en la cola de revisión con el motivo.
 
+**Llevar los gastos a MyCents.** Cada corrida deja `data/procesado/mycents.csv`, que se importa desde el menú de
+[MyCents](https://github.com/JohanGB/App_HomeFinance) (*Importar gastos*). Sale una fila por movimiento que cuenta
+como gasto y su suma es el gasto real del resumen. Si el movimiento pagó una factura, toma de ella el lugar y la
+categoría. Cada fila lleva una referencia, así que importar otra vez no duplica nada.
+
 ## Principios
 
 1. **Trazabilidad**: cada fila lleva `fuente_archivo`, `fuente_sha256`, línea o renglón y
@@ -105,7 +110,7 @@ config/               reglas y tolerancias (YAML)
 data/raw/             facturas y extractos tal como llegan (privado, inmutable)
 data/procesado/       tablas y tablero (privado, se regenera)
 src/factura_viva/     facturas/ · extractos/ · aprendizaje/ · costos_bancarios · pagos · categorias · renta · alertas · tablero · pipeline · cli
-tests/                143 pruebas (138 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
+tests/                149 pruebas (144 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
 ejemplos/             demostración con datos sintéticos
 docs/                 decisiones · supuestos · uso de IA
 models/model_cards/   fichas de las reglas y del modelo entrenado
@@ -130,4 +135,3 @@ Documentos: [decisiones](docs/decisiones.md) · [supuestos](docs/supuestos.md) �
 - Normalización de productos, reglas de asociación y pronóstico de gasto mensual: necesitan
   historia que hoy no existe (7 facturas).
 - Plantilla de AV Villas con movimientos (el extracto disponible no tiene ninguno).
-- Exportar movimientos a `mycents`.
