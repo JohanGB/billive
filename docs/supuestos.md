@@ -2,7 +2,7 @@
 
 | # | Supuesto | Por qué | Cómo se verifica |
 |---|---|---|---|
-| S1 | Quien aparece como adquiriente es quien podría usar la deducción | Art. 336-5 ET exige que la factura identifique al comprador | Dos de las 7 facturas están a nombre de otra persona del hogar: se reportan por persona |
+| S1 | Quien aparece como adquiriente es quien podría usar la deducción | Art. 336-5 ET exige que la factura identifique al comprador | Cuatro de las 47 facturas están a nombre de otra persona del hogar: se reportan por persona |
 | S2 | ❌ **Era falso; corregido (22-dic-2026).** Se suponía que la deducción del 1 % se calcula antes de impuestos. La DIAN dice que incluye el IVA, salvo que ya se haya usado en otro beneficio | La norma dice "valor de las adquisiciones" sin distinguir | Leído: [Concepto DIAN 003313 de 2024](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_3313_2024.htm). El concepto no menciona el impuesto al consumo: aquí va dentro del total |
 | S3 | ✅ **Confirmado (22-dic-2026).** Un pago visible en un extracto prueba el pago electrónico aunque la factura diga efectivo | Libertad probatoria | Leído: [Concepto DIAN 006258 (int. 738) de 2024](https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_6258_2024.htm) |
 | S4 | ✅ **Confirmado (22-dic-2026).** UVT 2025 = $49.799 | Resolución DIAN 000193 de 2024, art. 1 | Leído en el [normograma de la DIAN](https://normograma.dian.gov.co/dian/compilacion/docs/resolucion_dian_0193_2024.htm) |

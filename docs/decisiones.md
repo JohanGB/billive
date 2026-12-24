@@ -4,9 +4,9 @@
 |---|---|---|---|
 | D1 | XML con la biblioteca estándar (`xml.etree`) y rechazo de `DOCTYPE`/`ENTITY` | Cero dependencias y sin riesgo de ataques de entidades con archivos que llegan por correo | `lxml`: más rápido, pero una dependencia compilada más en Windows |
 | D2 | Los ZIP se leen en memoria; nunca se descomprimen al disco | `data/raw` es inmutable y no se generan copias de datos personales | Descomprimir a una carpeta temporal |
-| D3 | Tolerancia de $2 en las sumas de una factura | Los emisores redondean a centavos línea por línea; con las 7 facturas reales la mayor diferencia fue de $0,01. $2 deja margen sin esconder errores reales | Igualdad exacta: rechazaría facturas válidas (p. ej. Comcel: líneas 37.408,83 vs. encabezado 37.408,84) |
+| D3 | Tolerancia de $2 en las sumas de una factura | Los emisores redondean a centavos línea por línea; con las 47 facturas reales la mayor diferencia fue de $1. $2 deja margen sin esconder errores reales | Igualdad exacta: rechazaría facturas válidas (p. ej. Comcel: líneas 37.408,83 vs. encabezado 37.408,84) |
 | D4 | El total a pagar **no** resta anticipos (se acepta la variante que sí los resta, anotada) | Así lo traen las facturas reales con `PrepaidPayment` (pago previo igual al total a pagar) | Restar siempre: dejaría esas facturas en $0 |
-| D5 | Código de validación DIAN `02` o `002` | Dos emisores reales escriben `002` | Exigir `02` literal: 2 de 7 facturas válidas fallarían |
+| D5 | Código de validación DIAN `02` o `002` | Tres emisores reales escriben `002` | Exigir `02` literal: 38 de 47 facturas válidas fallarían |
 | D6 | Un lector por banco + lector genérico + validación obligatoria | El formato de cada banco es distinto; la validación de saldos es lo que da confianza, no el lector | Un solo lector "inteligente": imposible de probar |
 | D7 | El signo de un movimiento se deduce del saldo impreso cuando existe | El texto del PDF pierde la columna (débito o crédito); el saldo no miente | Adivinar por palabras clave |
 | D8 | Extracto de tarjeta Nu: la deuda anterior se **deduce** cuando los pagos superan los abonos impresos exactamente en el valor de uno o varios pagos | Nu no imprime la deuda del corte anterior. Se declara como deducida y se confirma con el extracto anterior | Rechazar todos los extractos de Nu |
@@ -84,3 +84,10 @@
   sin pago encontrado no se exportan: podrían ser un gasto que ya está en el extracto con otro valor.
 - **D24. Los movimientos sin factura salen sin categoría.** Las reglas se escribieron para líneas de factura; aplicarlas
   al texto del banco sería adivinar.
+
+## Más facturas propias (24-dic-2026)
+
+- **De 7 a 47 facturas reales** (jun-2024 a dic-2026, 10 emisores). Las 47 concilian.
+- **D25. Descuento de línea que solo se resta en el encabezado.** Seis facturas de dos emisores escriben el valor de la
+  línea sin restarle su descuento y lo restan en el total. C4 lo acepta, con una nota, solo si el encabezado resta
+  exactamente la suma de los descuentos de las líneas. Aceptar cualquier línea con descuento escondería errores reales.

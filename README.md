@@ -110,7 +110,7 @@ config/               reglas y tolerancias (YAML)
 data/raw/             facturas y extractos tal como llegan (privado, inmutable)
 data/procesado/       tablas y tablero (privado, se regenera)
 src/factura_viva/     facturas/ · extractos/ · aprendizaje/ · costos_bancarios · pagos · categorias · renta · alertas · tablero · pipeline · cli
-tests/                149 pruebas (144 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
+tests/                152 pruebas (147 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
 ejemplos/             demostración con datos sintéticos
 docs/                 decisiones · supuestos · uso de IA
 models/model_cards/   fichas de las reglas y del modelo entrenado
@@ -132,6 +132,6 @@ Documentos: [decisiones](docs/decisiones.md) · [supuestos](docs/supuestos.md) �
 ## Lo que falta (fase 2 en adelante)
 
 - Sumar facturas propias para una prueba nueva: el primer modelo no superó la línea base, sobre todo con emisores nuevos.
-- Normalización de productos, reglas de asociación y pronóstico de gasto mensual: necesitan
-  historia que hoy no existe (7 facturas).
+- Normalización de productos, reglas de asociación y pronóstico de gasto mensual: ya hay 47
+  facturas de 31 meses, pero 32 son del mismo operador móvil; falta variedad de emisores y productos.
 - Plantilla de AV Villas con movimientos (el extracto disponible no tiene ninguno).
