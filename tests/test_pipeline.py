@@ -32,7 +32,8 @@ def test_demo_de_punta_a_punta(demo):
     assert r["facturas"] == {**r["facturas"], "unicas": 3, "conciliadas": 3, "duplicadas": 1, "ilegibles": 0,
                              "total": "171700.00"}          # 17.000 + 95.200 + 59.500
     assert r["extractos"]["validos"] == 1 and r["extractos"]["en_revision"] == 0
-    assert r["pagos"] == {"conciliada": 2, "declarada_por_autor": 0, "ambigua": 0, "sin_movimiento": 1}
+    assert r["pagos"] == {"conciliada": 2, "con_comprobante": 0, "pagada_emisor": 0, "declarada_por_autor": 0,
+                          "sin_cobro": 0, "ambigua": 0, "sin_movimiento": 1}
     assert r["alertas_precio"] == 1                          # arroz: 17.000 -> 20.000
 
     lineas = tabla(raiz, "lineas.csv")

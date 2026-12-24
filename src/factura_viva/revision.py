@@ -16,6 +16,7 @@ Qué hace:
 - ``transferencias_propias``: una salida de un producto propio que entra a otro producto
   propio por el mismo valor (± días) es plata que cambió de bolsillo, no gasto.
 - ``pagos_agrupados``: varias facturas del mismo emisor pagadas en un solo movimiento.
+- ``aplicar_comprobantes``: pruebas de pago que no están en los extractos (PSE, tiquete, emisor).
 - ``diagnosticar_pagos``: para cada factura sin pago hallado, dice por qué puede ser.
 """
 from __future__ import annotations
@@ -23,7 +24,7 @@ from __future__ import annotations
 import datetime as dt
 import itertools
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from .extractos.base import NO_ES_GASTO, Movimiento
 from .facturas.lector import Factura
@@ -232,6 +233,74 @@ def pagos_agrupados(facturas: list[Factura], cruces: list[Cruce], movimientos: l
                                 f"{total:f} cubre las facturas {numeros}")
 
 
+TIPOS_COMPROBANTE = ("electronico", "incluida", "pagada_emisor")
+
+
+def aplicar_comprobantes(facturas: list[Factura], cruces: list[Cruce], movimientos: list[Movimiento],
+                         comprobantes: list[dict], cfg: ConfigPagos) -> list[Aviso]:
+    """Pruebas documentales para lo que el cruce por valor no resuelve (D26). Nunca cambia un cruce ya hecho.
+
+    electronico    comprobante PSE o similar por el valor de la factura: prueba el pago electrónico
+    incluida       la factura es parte de un pago mayor, que debe aparecer una sola vez en los extractos
+    pagada_emisor  el emisor reconoce el pago pero no dice el medio: no prueba pago electrónico
+    """
+    por_cufe = {f.cufe: f for f in facturas}
+    cruce = {c.cufe: c for c in cruces}
+    avisos: list[Aviso] = []
+    for r in comprobantes:
+        cufe = (r.get("cufe") or "").strip().lower()
+        c, f = cruce.get(cufe), por_cufe.get(cufe)
+        if c is None or f is None:
+            avisos.append(Aviso("alerta", "comprobante", "Comprobante de una factura que no está cargada",
+                                f"Referencia: {r.get('referencia') or '(vacía)'}.",
+                                "Revise el CUFE en data/etiquetas/comprobantes_pago.csv."))
+            continue
+        if c.estado not in ("sin_movimiento", "ambigua"):
+            continue
+
+        def rechazar(motivo: str, f=f) -> None:
+            avisos.append(Aviso("alerta", "comprobante", f"Comprobante no aceptado para la factura {f.numero} de {f.emisor_nombre}",
+                                motivo, "Revise data/etiquetas/comprobantes_pago.csv."))
+
+        tipo = (r.get("tipo") or "").strip()
+        try:
+            fecha, valor = dt.date.fromisoformat((r.get("fecha") or "").strip()), Decimal((r.get("valor") or "").strip())
+        except (ValueError, InvalidOperation):
+            rechazar("La fecha (AAAA-MM-DD) o el valor no se pueden leer.")
+            continue
+        ref = (r.get("referencia") or "").strip()
+        if tipo not in TIPOS_COMPROBANTE:
+            rechazar(f"Tipo desconocido: {tipo or '(vacío)'}. Use {', '.join(TIPOS_COMPROBANTE)}.")
+        elif not ref:
+            rechazar("Falta la referencia del documento que lo prueba.")
+        elif f.tipo != "factura" or f.total_pagar <= 0:
+            rechazar("Solo se aceptan comprobantes de facturas con valor por pagar.")
+        elif fecha < f.fecha - dt.timedelta(days=cfg.dias_antes):
+            rechazar(f"El pago ({fecha.isoformat()}) es anterior a la factura.")
+        elif tipo == "incluida":
+            if valor < f.total_pagar:
+                rechazar(f"El pago ({_pesos(valor)}) es menor que la factura ({_pesos(f.total_pagar)}).")
+                continue
+            hallados = [j for j, m in enumerate(movimientos) if m.valor < 0 and abs(-m.valor - valor) <= cfg.tolerancia
+                        and abs((m.fecha - fecha).days) <= 1]
+            if len(hallados) != 1 or any(o.indice_movimiento == hallados[0] for o in cruces):
+                rechazar(f"El pago mayor de {_pesos(valor)} ({fecha.isoformat()}) no aparece una única vez y libre en los extractos.")
+                continue
+            c.estado, c.indice_movimiento, c.puntaje = "conciliada", hallados[0], 0.75
+            c.motivo = (f"incluida en un pago mayor del {fecha.isoformat()} por {_pesos(valor)} que aparece en el extracto; "
+                        f"desglose: {ref}")
+        elif abs(valor - f.total_pagar) > cfg.tolerancia:
+            rechazar(f"El valor del comprobante ({_pesos(valor)}) no es el de la factura ({_pesos(f.total_pagar)}).")
+        elif tipo == "electronico":
+            c.estado, c.motivo = "con_comprobante", f"comprobante de pago electrónico del {fecha.isoformat()}: {ref}"
+        else:
+            c.estado, c.motivo = "pagada_emisor", f"el emisor reconoce el pago, sin decir el medio: {ref}"
+            avisos.append(Aviso("info", "pago", f"Factura {f.numero} de {f.emisor_nombre} ({f.fecha.isoformat()}, "
+                                f"{_pesos(f.total_pagar)}): pagada según el emisor, sin prueba del medio",
+                                c.motivo + ".", "Para la deducción del 1 % falta el extracto o comprobante del pago.", f.cufe))
+    return avisos
+
+
 def _cubre(x, desde: dt.date, hasta: dt.date) -> bool:
     e = x.extracto
     return bool(e.periodo_desde and e.periodo_hasta and e.periodo_desde <= hasta and e.periodo_hasta >= desde)
@@ -246,9 +315,12 @@ def diagnosticar_pagos(facturas: list[Factura], cruces: list[Cruce], movs: list[
     titular = max(set(ids), key=ids.count) if ids else ""
     avisos: list[Aviso] = []
     for c in cruces:
-        if c.estado == "conciliada":
+        if c.estado in ("conciliada", "con_comprobante", "pagada_emisor"):
             continue
         f = por_cufe[c.cufe]
+        if f.total_pagar == 0:
+            c.estado, c.motivo = "sin_cobro", "la factura es por $0: no hay pago que buscar"
+            continue
         asunto = f"Factura {f.numero} de {f.emisor_nombre} ({f.fecha.isoformat()}, {_pesos(f.total_pagar)})"
         if declarados and c.cufe in declarados:
             d = declarados[c.cufe]

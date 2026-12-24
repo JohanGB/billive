@@ -110,7 +110,7 @@ config/               reglas y tolerancias (YAML)
 data/raw/             facturas y extractos tal como llegan (privado, inmutable)
 data/procesado/       tablas y tablero (privado, se regenera)
 src/factura_viva/     facturas/ · extractos/ · aprendizaje/ · costos_bancarios · pagos · categorias · renta · alertas · tablero · pipeline · cli
-tests/                152 pruebas (147 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
+tests/                168 pruebas (163 pasan en la CI, 5 se omiten: usan datos privados o Windows): casos resueltos, propiedades y aceptación con datos reales
 ejemplos/             demostración con datos sintéticos
 docs/                 decisiones · supuestos · uso de IA
 models/model_cards/   fichas de las reglas y del modelo entrenado

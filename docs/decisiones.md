@@ -91,3 +91,14 @@
 - **D25. Descuento de línea que solo se resta en el encabezado.** Seis facturas de dos emisores escriben el valor de la
   línea sin restarle su descuento y lo restan en el total. C4 lo acepta, con una nota, solo si el encabezado resta
   exactamente la suma de los descuentos de las líneas. Aceptar cualquier línea con descuento escondería errores reales.
+- **D26. Comprobantes de pago fuera de los extractos.** `data/etiquetas/comprobantes_pago.csv` (privado; columnas
+  `cufe,tipo,fecha,valor,referencia`) admite tres pruebas y cada una afirma solo lo que demuestra:
+  - `electronico`: un comprobante PSE por el valor de la factura. Queda `con_comprobante` y sirve para la deducción.
+  - `incluida`: la factura es parte de un pago mayor (la tarifa de servicio dentro de un tiquete). El pago mayor debe
+    aparecer una sola vez, y sin usar, en los extractos. Queda `conciliada`; `referencia` cita el desglose.
+  - `pagada_emisor`: el emisor reconoce el pago pero no dice el medio. **No** sirve para la deducción.
+
+  Un comprobante con otro valor, anterior a la factura o sin referencia se rechaza con alerta. Una suma que coincide
+  no basta por sí sola: sin el documento que la explica sería un emparejamiento forzado.
+- **Facturas por $0:** quedan `sin_cobro`; no hay pago que buscar.
+- **Cuentas propias:** los alias personales se leen de `data/etiquetas/cuentas_propias.txt`, fuera de git.

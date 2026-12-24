@@ -42,7 +42,9 @@ class ConfigPagos:
 @dataclass
 class Cruce:
     cufe: str
-    estado: str                    # conciliada | ambigua | sin_movimiento
+    # conciliada | ambigua | sin_movimiento; revision.py agrega con_comprobante | pagada_emisor |
+    # declarada_por_autor | sin_cobro
+    estado: str
     indice_movimiento: int | None  # posición en la lista de movimientos
     puntaje: float
     candidatos: int

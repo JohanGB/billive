@@ -60,7 +60,8 @@ def nombre_medio_pago(cfg: dict, codigo: str) -> str:
     return _medio(cfg, codigo)["nombre"]
 
 
-def evaluar(f: Factura, cfg: dict, pago_probado: bool) -> EvaluacionRenta:
+def evaluar(f: Factura, cfg: dict, pago_probado: bool,
+            prueba: str = "el pago aparece en un extracto bancario") -> EvaluacionRenta:
     signo = f.signo
     base = signo * f.valor_bruto
     total = signo * f.total_pagar
@@ -75,7 +76,7 @@ def evaluar(f: Factura, cfg: dict, pago_probado: bool) -> EvaluacionRenta:
             estado, motivo = "cumple", f"medio de pago en la factura: {medio['nombre']}"
         elif pago_probado:
             estado = "cumple"
-            motivo = (f"la factura dice '{medio['nombre']}', pero el pago aparece en un extracto bancario "
+            motivo = (f"la factura dice '{medio['nombre']}', pero {prueba} "
                       "(prueba admitida según Concepto DIAN 738 de 2024)")
         else:
             estado = "por_probar"
