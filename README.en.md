@@ -4,6 +4,8 @@
 
 ![tests](https://github.com/JohanGB/billive/actions/workflows/pruebas.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![License](https://img.shields.io/badge/license-MIT-green)
 
+[![The story of the project: what it is, how it works and where it got to](docs/historia.en.png)](https://johangb.github.io/en/projects/billive.html)
+
 Turns Colombian **DIAN electronic invoices** (the ZIP files that arrive by email) and **bank
 statements** into concrete answers: where the money went, how much really left your accounts,
 how much you can deduct in income tax for the 1 % of purchases backed by e-invoices, and which

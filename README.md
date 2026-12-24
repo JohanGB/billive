@@ -4,6 +4,8 @@
 
 ![pruebas](https://github.com/JohanGB/billive/actions/workflows/pruebas.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 
+[![La historia del proyecto: qué es, cómo funciona y a qué se llegó](docs/historia.png)](https://johangb.github.io/proyectos/billive.html)
+
 Convierte las **facturas electrónicas de la DIAN** que llegan por correo y los **extractos
 bancarios** en respuestas concretas: en qué se fue la plata, cuánto salió de verdad de las
 cuentas, cuánto se puede deducir en renta por el 1 % de compras con factura electrónica y
