@@ -87,6 +87,8 @@ def test_propiedad_cruce_uno_a_uno(fs, ms):
     ("Matrícula semestre", "UNIVERSIDAD DE EJEMPLO", "8544", "Educación"),
     ("Pasaje aéreo BOG-MDE", "AGENCIA EJEMPLO", "6201", "Viajes"),
     ("Arroz 5 kg", "SUPERMERCADO LA CANASTA", "4711", "Mercado"),
+    ("PROCEDIMIENTOS TERAPÉUTICOS", "CAJA DE EJEMPLO", "9499", "Salud"),
+    ("PASAPORTE ORDINARIO", "FONDO DE EJEMPLO", "8421", "Trámites y notaría"),
     ("Tornillos", "FERRETERIA EJEMPLO", "4752", categorias.SIN_CATEGORIA),
 ])
 def test_reglas_de_categoria(desc, emisor, ciiu, esperada):

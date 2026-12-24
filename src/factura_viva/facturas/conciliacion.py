@@ -10,6 +10,7 @@ Chequeos:
   C3  total con impuestos − descuentos + cargos + redondeo = total a pagar
       (se acepta la variante que además resta anticipos, usada antes del anexo 1.8)
   C4  por línea: cantidad × precio unitario − descuentos + cargos = valor de la línea
+      (se acepta el valor sin el descuento si el encabezado resta exactamente esos descuentos)
   C5  impuestos de las líneas = impuestos del encabezado (si las líneas los traen)
   C6  por impuesto: base × tarifa = valor
   C7  número de líneas = el declarado
@@ -74,11 +75,17 @@ def conciliar(f: Factura, tol: Tolerancias | None = None) -> list[Chequeo]:
     ch.append(c3)
 
     peor: Chequeo | None = None
+    desc_lineas = sum((l.descuentos for l in f.lineas), Decimal(0))
+    descuento_en_encabezado = desc_lineas > 0 and abs(desc_lineas - f.descuentos) <= t
     for l in f.lineas:
         if l.gratis:
             continue
         c = _monto("C4", f"Línea {l.numero}: cantidad × precio = valor",
                    l.valor, l.cantidad * l.precio_unitario - l.descuentos + l.cargos, t)
+        if not c.ok and l.descuentos and descuento_en_encabezado:
+            alt = _monto("C4", c.nombre, l.valor, l.cantidad * l.precio_unitario + l.cargos, t,
+                         "valor de línea sin el descuento: el emisor lo resta en el encabezado")
+            c = alt if alt.ok else c
         if peor is None or abs(c.diferencia) > abs(peor.diferencia):
             peor = c
     if peor is not None:

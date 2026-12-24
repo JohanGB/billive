@@ -1,7 +1,7 @@
 # Declaración de uso de IA
 
 - **Claude** escribió el código, las pruebas y la documentación; inspeccionó los archivos
-  reales del autor (7 facturas y 4 extractos) para diseñar los lectores, y consultó fuentes
+  reales del autor (al comienzo, 7 facturas y 4 extractos; desde el 24-dic-2026, 47 facturas) para diseñar los lectores, y consultó fuentes
   públicas para las reglas tributarias.
 - **El autor** definió el alcance y los principios (trazabilidad, datos crudos inmutables,
   privacidad, honestidad del modelo), entregó los archivos y la clave de los PDF por chat, y

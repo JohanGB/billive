@@ -33,7 +33,7 @@ fingerprint, and the exact line or row it came from.
 pip install -e ".[dev]"
 python ejemplos/demo_sintetico.py   # full demo with synthetic data, opens the dashboard
 python -m factura_viva --abrir      # with your own files in data/raw/
-pytest -q                           # 149 tests (144 pass in CI, 5 skipped: private data or Windows only)
+pytest -q                           # 152 tests (147 pass in CI, 5 skipped: private data or Windows only)
 ```
 
 Password-protected PDFs: requested at the prompt, or stored encrypted with your Windows account, outside the
@@ -86,7 +86,8 @@ carries a reference, so importing again never duplicates.
 ## Roadmap (phase 2+)
 
 - More of my own invoices for a fresh test of the categorizer, which fails mostly on new issuers.
-- Product normalization, association rules and monthly spending forecasts (need more history).
+- Product normalization, association rules and monthly spending forecasts: 47 invoices over 31 months so far, but
+  32 come from the same mobile carrier, so more issuers and products are needed.
 
 Docs (Spanish): [decisions](docs/decisiones.md) · [assumptions](docs/supuestos.md) · [AI usage](docs/uso_de_ia.md)
 

@@ -13,7 +13,7 @@ categorias:
   - id: salud
     nombre: "Salud"
     reglas:
-      - {descripcion: "copago|cuota moderadora|medicament|consulta medica|laboratorio clinico"}
+      - {descripcion: "copago|cuota moderadora|medicament|consulta medica|laboratorio clinico|terapeutic"}
       - {ciiu: ["4773", "86"]}
   - id: educacion
     nombre: "Educación"
@@ -38,7 +38,7 @@ categorias:
   - id: tramites
     nombre: "Trámites y notaría"
     reglas:
-      - {descripcion: "registro|autentic|escritura|certificad|notari"}
+      - {descripcion: "registro|autentic|escritura|certificad|notari|pasaporte"}
       - {ciiu: ["691", "8411"]}
   - id: servicios_publicos
     nombre: "Servicios públicos"

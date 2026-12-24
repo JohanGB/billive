@@ -1,5 +1,6 @@
 """Lector de facturas DIAN y conciliación interna (datos sintéticos)."""
 import datetime as dt
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -50,6 +51,17 @@ def test_descuadre_mayor_a_la_tolerancia_se_detecta():
     fallas = [c for c in conciliar(f) if not c.ok]
     assert [c.codigo for c in fallas] == ["C3"] and fallas[0].diferencia == Decimal("-5.00")
     assert conciliada(conciliar(leer_xml(fx(descuadre="1.50"), F)))   # dentro de los 2 pesos
+
+
+def test_descuento_de_linea_restado_solo_en_el_encabezado():
+    f = leer_xml(fx(lineas=[("Plan móvil", "1", "10000", "0")]), F)
+    bruta = replace(f, lineas=[replace(f.lineas[0], descuentos=Decimal("4000"))],
+                    descuentos=Decimal("4000"), total_pagar=Decimal("6000"))
+    ch = conciliar(bruta)
+    assert conciliada(ch) and "encabezado" in next(c.nota for c in ch if c.codigo == "C4")
+    # Si el encabezado no resta ese mismo descuento, la línea sigue sin cuadrar.
+    sin_restar = replace(bruta, descuentos=Decimal(0), total_pagar=Decimal("10000"))
+    assert [c.codigo for c in conciliar(sin_restar) if not c.ok] == ["C4"]
 
 
 def test_nota_credito_resta_y_referencia_la_factura():
