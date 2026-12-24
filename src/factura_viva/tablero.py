@@ -320,7 +320,7 @@ function fijo(){
     {t:'Fecha', f:x => esc(x.fecha)}, {t:'Emisor', f:x => esc(x.emisor) + `<br><code>${esc(x.numero)}</code>`},
     {t:'Total', num:true, f:x => cop.format(x.total)},
     {t:'Suma', f:x => estado(x.conciliada, 'cuadra', 'no cuadra')},
-    {t:'Pago', f:x => estado(x.pago === 'conciliada', 'en extracto', x.pago === 'ambigua' ? 'ambiguo' : x.pago === 'declarada_por_autor' ? 'declarado por el autor' : 'sin extracto')},
+    {t:'Pago', f:x => estado(x.pago === 'conciliada' || x.pago === 'con_comprobante', x.pago === 'conciliada' ? 'en extracto' : 'con comprobante', ({ambigua:'ambiguo', declarada_por_autor:'declarado por el autor', pagada_emisor:'pagada según el emisor', sin_cobro:'sin cobro'})[x.pago] || 'sin extracto')},
     {t:'Fuente', f:x => `<code>${esc(x.archivo)}</code><br><code>SHA-256 ${corto(x.sha256)} · CUFE ${corto(x.cufe)}</code>`}], D.facturas);
   $('pie').textContent = 'Billive no es asesoría tributaria ni financiera. Cada cifra sale de los archivos en data/raw; las huellas completas están en data/manifest.json y las tablas en data/procesado.';
 }

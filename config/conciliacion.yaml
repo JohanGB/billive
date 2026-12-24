@@ -15,6 +15,7 @@ alertas_precio:
 
 # Transferencias a cuentas propias en otros bancos: no son gasto, es plata que cambió de bolsillo.
 # Cada elemento es una expresión regular que se busca en la descripción del movimiento.
+# Los alias personales van en data/etiquetas/cuentas_propias.txt (privado, una expresión por renglón).
 # Ejemplo:  cuentas_propias: ["Transferencia NU", "Recarga Nequi", "Daviplata"]
 cuentas_propias: []
 

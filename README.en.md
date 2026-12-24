@@ -33,7 +33,7 @@ fingerprint, and the exact line or row it came from.
 pip install -e ".[dev]"
 python ejemplos/demo_sintetico.py   # full demo with synthetic data, opens the dashboard
 python -m factura_viva --abrir      # with your own files in data/raw/
-pytest -q                           # 152 tests (147 pass in CI, 5 skipped: private data or Windows only)
+pytest -q                           # 168 tests (163 pass in CI, 5 skipped: private data or Windows only)
 ```
 
 Password-protected PDFs: requested at the prompt, or stored encrypted with your Windows account, outside the

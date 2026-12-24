@@ -227,7 +227,7 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
     decir("4/6 Cruce de pagos, categorías, renta y alertas")
     validos = [x for x in res.extractos if x.valido]
     # Destinos que el autor declara como cuentas propias en otros bancos: no son gasto.
-    propios = [re.compile(p, re.I) for p in (cfg.get("cuentas_propias") or [])]
+    propios = [re.compile(p, re.I) for p in (cfg.get("cuentas_propias") or []) + _cuentas_propias(raiz)]
     for x in validos:
         for m in x.extracto.movimientos:
             if m.valor < 0 and m.clase not in NO_ES_GASTO and any(p.search(m.descripcion) for p in propios):
@@ -238,7 +238,9 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
                               pagos.ConfigPagos.de_config(cfg.get("pagos")))
     cfg_pagos = pagos.ConfigPagos.de_config(cfg.get("pagos"))
     revision.pagos_agrupados(res.facturas, res.cruces, [m for _, m in res.movimientos_cruce], cfg_pagos)
-    avisos_pago = revision.diagnosticar_pagos(
+    avisos_pago = revision.aplicar_comprobantes(
+        res.facturas, res.cruces, [m for _, m in res.movimientos_cruce], _comprobantes(raiz), cfg_pagos)
+    avisos_pago += revision.diagnosticar_pagos(
         res.facturas, res.cruces, res.movimientos_cruce, res.extractos, cfg_pagos,
         lambda codigo: renta._medio(cfg_renta, codigo)["electronico"], _pagos_declarados(raiz))
     res.avisos += avisos_pago
@@ -288,7 +290,9 @@ def procesar(raiz: Path, pedir_clave: PedirClave | None = None,
             })
 
     res.renta_facturas = [
-        renta.evaluar(f, cfg_renta, cruce_por_cufe[f.cufe].estado == "conciliada") for f in res.facturas]
+        renta.evaluar(f, cfg_renta, True, "hay comprobante del pago electrónico")
+        if cruce_por_cufe[f.cufe].estado == "con_comprobante"
+        else renta.evaluar(f, cfg_renta, cruce_por_cufe[f.cufe].estado == "conciliada") for f in res.facturas]
     res.renta_resumen = renta.resumir(res.facturas, res.renta_facturas, cfg_renta)
     res.alertas = alertas.alzas(res.facturas, float(cfg.get("alertas_precio", {}).get("alza_minima", 0.10)))
     res.metricas_categorias = _evaluar_categorias(raiz, res)
@@ -315,6 +319,24 @@ def _pagos_declarados(raiz: Path) -> dict[str, dict]:
         return {}
     with open(ruta, newline="", encoding="utf-8-sig") as f:
         return {r["cufe"].strip().lower(): r for r in csv.DictReader(f) if r.get("cufe", "").strip()}
+
+
+def _cuentas_propias(raiz: Path) -> list[str]:
+    """Expresiones privadas para reconocer cuentas del autor; ``#`` comenta el renglón."""
+    ruta = raiz / "data" / "etiquetas" / "cuentas_propias.txt"
+    if not ruta.exists():
+        return []
+    renglones = (r.strip() for r in ruta.read_text(encoding="utf-8-sig").splitlines())
+    return [r for r in renglones if r and not r.startswith("#")]
+
+
+def _comprobantes(raiz: Path) -> list[dict]:
+    """Pruebas de pago fuera de los extractos (PSE, tiquete, factura siguiente): cufe,tipo,fecha,valor,referencia."""
+    ruta = raiz / "data" / "etiquetas" / "comprobantes_pago.csv"
+    if not ruta.exists():
+        return []
+    with open(ruta, newline="", encoding="utf-8-sig") as f:
+        return [r for r in csv.DictReader(f) if (r.get("cufe") or "").strip()]
 
 
 def _leer_etiquetas(raiz: Path) -> dict[tuple[str, str], str]:
@@ -468,7 +490,8 @@ def _resumen(res: Resultado, ahora: dt.datetime, version: str) -> dict:
                              for r in sorted({c["rubro"] for c in res.costos})},
         "modelo_categorias": res.modelo,
         "pagos": {estado: sum(1 for c in res.cruces if c.estado == estado)
-                  for estado in ("conciliada", "declarada_por_autor", "ambigua", "sin_movimiento")},
+                  for estado in ("conciliada", "con_comprobante", "pagada_emisor", "declarada_por_autor", "sin_cobro",
+                                 "ambigua", "sin_movimiento")},
         "renta": [{"anio": r.anio, "adquiriente": r.adquiriente_nombre, "cumple": r.facturas_cumple,
                    "por_probar": r.facturas_por_probar, "deduccion": str(r.deduccion),
                    "deduccion_potencial": str(r.deduccion_potencial)} for r in res.renta_resumen],
